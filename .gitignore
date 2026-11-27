@@ -3,4 +3,4 @@
 *.lo
 *.slo
 *.o
-tests/unit/test_baibulo_core
+tests/unit/run_tests

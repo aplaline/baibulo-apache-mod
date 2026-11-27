@@ -159,13 +159,32 @@ The module is written in C against the Apache httpd 2.4 API and APR. You need th
 $ sudo apt install apache2 apache2-dev
 ```
 
-Project layout:
+Project layout - the sources in `src/` follow the classes of the Java implementation:
 
-- `mod_baibulo.c` - the Apache part: configuration directives, handler, file serving and upload
-- `baibulo_core.c/.h` - pure logic (version extraction, validation, path mapping) depending only on APR, so it can be unit-tested without httpd
-- `tests/unit` - unit tests of the core logic (including ports of the Java test cases)
+| File(s) in `src/` | Java counterpart | Purpose |
+|---|---|---|
+| `mod_baibulo.c` | `StaticContentManager` (`doGet`/`doPut`/`doPost`) | module declaration, `baibulo` handler, dispatch by HTTP method |
+| `static_content_manager.c/.h` | `StaticContentManager` | retrieval and upload of versioned content |
+| `config.c/.h` | servlet `init-param`s | per-directory configuration and the `Baibulo*` directives |
+| `storage.c/.h` | `getFileForResourceInVersion` | mapping URIs and versions to files, path and version validation |
+| `version_extractor.h` | `VersionExtractor` | version extractor interface |
+| `compound_version_extractor.c/.h` | `CompoundVersionExtractor` | chain of extractors, first match wins |
+| `query_string_version_extractor.c/.h` | `QueryStringVersionExtractor` | `version` query string parameter |
+| `version_header_version_extractor.c/.h` | `VersionHeaderVersionExtractor` | `Version` header |
+| `referer_header_version_extractor.c/.h` | `RefererHeaderVersionExtractor` | `version` parameter of the `Referer` header |
+| `cookie_version_extractor.c/.h` | `CookieVersionExtractor` | version cookie (reading and `Set-Cookie`) |
+| `default_version_extractor.c/.h` | `ReleaseVersionExtractor` | fallback version (`release` or `BaibuloDefaultVersion`) |
+| `version_extractors.c/.h` | `GET_/PUT_VERSION_EXTRACTOR` | the retrieval and upload extractor chains |
+| `query_string.c/.h` | `QueryString` | query string parsing |
+
+There is no counterpart of `ErrorVersionExtractor`: when the upload chain finds no version the handler answers `400 Bad Request` instead of throwing.
+
+Everything except `mod_baibulo.c`, `config.c` and `static_content_manager.c` depends only on APR, so it is unit-tested without httpd.
+
+- `tests/unit` - unit tests, one file per source file (including ports of the Java test classes)
 - `tests/integration` - starts a throwaway httpd with the module on a free port and exercises it with cURL
 - `conf` - `baibulo.load`/`baibulo.conf` snippets for Debian-style `a2enmod`
+- `.github/workflows/test.yml` - runs `make test` on every push and pull request
 
 Building and testing:
 
