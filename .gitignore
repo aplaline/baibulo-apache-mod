@@ -1,0 +1,6 @@
+.libs/
+*.la
+*.lo
+*.slo
+*.o
+tests/unit/test_baibulo_core
